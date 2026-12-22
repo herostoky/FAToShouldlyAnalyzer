@@ -4,9 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.CodeAnalysis.CSharp.Testing;
+using FluentAssertionsToShouldlyAnalyzer.Test.Verifiers;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Testing;
-using Microsoft.CodeAnalysis.Testing.Verifiers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Assert = Xunit.Assert;
 using VerifyCS = FluentAssertionsToShouldlyAnalyzer.Test.Verifiers.CSharpCodeFixVerifier<
@@ -24,7 +24,7 @@ namespace FluentAssertionsToShouldlyAnalyzer.Test
         {
             var test = @"";
 
-            await VerifyCS.VerifyAnalyzerAsync(test);
+            await VerifyCs.VerifyAnalyzerAsync(test);
         }
 
         [TestMethod]
@@ -50,6 +50,8 @@ namespace FluentAssertionsToShouldlyAnalyzer.Test
             await codeFixTester.RunAsync(CancellationToken.None);
         }
 
+        #region Helpers
+
         private static string GetImportPath()
         {
             string[] importPaths =
@@ -64,17 +66,30 @@ namespace FluentAssertionsToShouldlyAnalyzer.Test
             return importPath;
         }
 
-        private class
-            CodeFixTester : CSharpCodeFixTest<FluentAssertionsToShouldlyAnalyzer, FluentAssertionsToShouldlyCodeFixProvider, XUnitVerifier>
+        private static class VerifyCs
         {
-            public CodeFixTester(
-                string source,
-                string fixedSource,
-                params DiagnosticResult[] expected)
+            public static DiagnosticResult Diagnostic(DiagnosticDescriptor descriptor)
+                => CSharpCodeFixVerifier<
+                    FluentAssertionsToShouldlyAnalyzer,
+                    FluentAssertionsToShouldlyCodeFixProvider>.Diagnostic(descriptor);
+
+            private static CSharpCodeFixVerifier<
+                FluentAssertionsToShouldlyAnalyzer,
+                FluentAssertionsToShouldlyCodeFixProvider>.Test CreateTest()
             {
-                TestCode = source;
-                FixedCode = fixedSource;
-                ExpectedDiagnostics.AddRange(expected);
+                var test = new CSharpCodeFixVerifier<
+                        FluentAssertionsToShouldlyAnalyzer,
+                        FluentAssertionsToShouldlyCodeFixProvider>.Test
+                {
+                    ReferenceAssemblies = ReferenceAssemblies.Default
+                            .AddPackages(ImmutableArray.Create(
+                                    new PackageIdentity("FluentAssertions", "8.2.0"),
+                                    new PackageIdentity("xunit", "2.5.3"),
+                                    new PackageIdentity("xunit.runner.visualstudio", "2.5.3"),
+                                    new PackageIdentity("Shouldly", "4.3.0")
+                                )
+                            )
+                };
 
                 ReferenceAssemblies = ReferenceAssemblies.Default
                     .AddPackages(ImmutableArray.Create(
@@ -87,5 +102,6 @@ namespace FluentAssertionsToShouldlyAnalyzer.Test
             }
         }
 
+        #endregion
     }
 }
